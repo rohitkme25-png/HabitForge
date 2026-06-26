@@ -1,0 +1,31 @@
+{
+  "summary": "Post-revert regression sanity check (single smoke pass per main-agent guidance). Both stacks are GREEN. Backend: GET /api/ returns {app:'HabitForge', status:'ok'}; CORS preflight returns Access-Control-Allow-Origin: * (and allow-methods/headers); 9/9 pytest cases in test_habitforge_api.py pass in ~67s (root, plan generation+schema, AI fallback flag, GET no-_id, 404 paths, progress update+persistence, checkin LLM message+tip, delete+verify 404). Frontend: supervisor 'expo' is RUNNING (pid 21695), public preview URL https://design-preview-258.preview.emergentagent.com returns 200 and renders the HabitForge onboarding screen — 'HabitForge' header, 'AI · 7-DAY HABIT COACH' kicker, 'Forge the identity you deserve.' headline, 'Tell us your goal. Claude builds your personal roadmap…' subcopy, AI plans/Micro tasks/Badges chips, and the 'Start your journey →' CTA with 'Takes 60 seconds · No signup' microcopy are all visible at 390x844. No red-screen, no console errors. The --tunnel regression from iteration_4 is fully resolved by the revert to 'yarn expo start --port 3000'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_habitforge_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "No regressions. Optional cleanups carried over from iteration_4: (1) CORSMiddleware uses allow_credentials=True with wildcard allow_origins=['*'] — spec-invalid combination; either set CORS_ORIGINS to an explicit comma-separated list of preview/prod domains, or set allow_credentials=False if wildcard is intentional. (2) server.py still uses @app.on_event('shutdown'); migrate to FastAPI lifespan context manager to silence DeprecationWarning."
+  ],
+  "critical_code_review_comments": [
+    "Review-request endpoint naming (POST /api/generate-plan, /api/plans/{id}/progress, /api/plans/{id}/checkin, DELETE /api/plans/{id}) does NOT match the implemented backend, which is keyed on user_id under /api/habit/* (POST /api/habit/generate-plan, GET /api/habit/{user_id}, POST /api/habit/progress, POST /api/habit/checkin, DELETE /api/habit/{user_id}). The actual implemented lifecycle was the one verified — naming drift in the spec only, not a bug.",
+    "Frontend reads EXPO_PUBLIC_BACKEND_URL from /app/frontend/.env (not EXPO_BACKEND_URL). That is correct for Expo SDK 51+ public env exposure; the system-prompt mention of EXPO_BACKEND_URL is a docs-only naming inconsistency, not a code issue."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (9/9 pytest)", "frontend": "100% (onboarding renders, 200 OK)"},
+  "seed_data_creation": "None. test_habitforge_api.py creates+deletes a TEST_Alex habit per test class with fixture teardown.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Stack is fully healthy after reverting --tunnel from the expo supervisor command. supervisord.conf line 10 now ends with `exec yarn expo start --port 3000` and Metro binds on :3000 via the Kubernetes ingress — no ngrok dependency needed. Backend CORSMiddleware reads CORS_ORIGINS from env (currently '*'). For future iterations only deep-test if functional changes land; a single smoke pass (curl /api/ + curl OPTIONS + browser onboarding screenshot) is sufficient regression coverage when only ops/config changes are made.",
+  "rca_of_issue": "N/A — iteration_4 regression (--tunnel/@expo/ngrok crash loop) was correctly mitigated by reverting the supervisor command to the original `yarn expo start --port 3000`. Kubernetes ingress proxies the public preview URL directly to localhost:3000, so the tunnel flag was unnecessary in the first place. Verified: `sudo supervisorctl status expo` → RUNNING, /var/log/supervisor/expo.err.log shows no ngrok prompt, public URL returns 200 with onboarding markup."
+}
