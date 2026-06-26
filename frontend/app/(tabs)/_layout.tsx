@@ -41,9 +41,18 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="stats"
+        name="habits"
         options={{
-          title: "Stats",
+          title: "Habits",
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "leaf" : "leaf-outline"} size={22} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="analytics"
+        options={{
+          title: "Analytics",
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? "stats-chart" : "stats-chart-outline"}
@@ -51,6 +60,12 @@ export default function TabsLayout() {
               color={color}
             />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="stats"
+        options={{
+          href: null,
         }}
       />
     </Tabs>

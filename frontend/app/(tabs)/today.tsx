@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -18,6 +18,7 @@ import Ring from "@/src/components/Ring";
 
 export default function Today() {
   const router = useRouter();
+  const scrollRef = useRef<ScrollView>(null);
   const [data, setData] = useState<HabitRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -93,6 +94,7 @@ export default function Today() {
         data.answers.habit
       );
       setCoach(res);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
     } catch {
       setCoach({
         message: "Great work today.",
@@ -108,6 +110,7 @@ export default function Today() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]} testID="today-screen">
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
@@ -164,10 +167,10 @@ export default function Today() {
       <View style={styles.footer}>
         <Pressable
           onPress={submit}
-          disabled={submitting || (submitted && !!coach === false && allDone === false) || total === 0}
+          disabled={submitting || total === 0 || (!allDone && !submitted)}
           style={[
             styles.submitBtn,
-            (!allDone) && { backgroundColor: colors.surfaceTertiary },
+            !allDone && !submitted && { backgroundColor: colors.surfaceTertiary },
             submitting && { opacity: 0.7 },
           ]}
           testID="submit-checkin-button"

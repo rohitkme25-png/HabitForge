@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend regression + feature verification for HabitForge v2 (Habits screen, Analytics screen, updated 4-tab nav). Mobile viewport 390x844. Strategy: seeded a habit plan via backend (POST /api/habit/generate-plan) and injected user_id into localStorage to skip onboarding/quiz, then directly drove the new screens. Tab bar correctly shows Home, Today, Habits, Analytics (Stats hidden via href:null). Habits screen: sticky header + Habits title + green + button (routes to /quiz ✓), search input filters cards live (e.g. 'water' hides workout ✓), horizontal chip row scrolls (no wrap) and 'In progress' filter narrows to WELLNESS card ✓, current-habit-card is brand-deep tinted and tapping routes to /today ✓, all 7 library testIDs present (workout, meditate, journal, learn, water, read, deepwork) with images, status pills, titles and descriptions ✓. Analytics screen: eyebrow 'HABIT ANALYTICS' + title 'Your journey' + subtitle (habit name) ✓, reset-button top-right ✓, overview-card with progress ring + 4 KPIs (longest/current streak, perfect days, tasks done = 3/21 after one check-in) ✓, bar chart card, donut chart with legend (action/reflection/prep counts), line chart for cumulative momentum, check-in history card with history-search input ✓. Before any check-in: history empty state 'Submit your first check-in to see it here.' ✓; after seeding a submitted day-1 via POST /api/habit/progress: history-day-1 row renders with score '100.00', 'Day 1 · Set the Stage', formatted timestamp, '1 entries' counter ✓. History search filters by theme (matches 'Stage', returns 'No matches' for nonsense) ✓. Reset button clears local user + navigates back to onboarding ✓. Only console warning remains the pre-existing 'props.pointerEvents is deprecated' from iteration_1 — non-blocking. No new red-screen errors, no broken images, no missing testIDs.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "habits", "issues": ["Current habit status pill always shows brand-green regardless of label (ACTIVE/IN PROGRESS/COMPLETE). Reference: habits.tsx:120 — userStatus.color is hardcoded to colors.brand for every branch. Minor: consider differentiating colors per state for visual hierarchy."]},
+      {"screen": "analytics", "issues": ["When all completed day-1 tasks happen to be of a single type (e.g., AI generated 3x 'prep' tasks) the donut chart renders as a full ring and the legend still lists zero-value categories. Functionally correct, but legend could hide zero categories for cleanliness."]}
+    ],
+    "react_native_issues": [
+      {"component": "pointerEvents prop (pre-existing)", "issue": "Console warning 'props.pointerEvents is deprecated. Use style.pointerEvents'. Likely emitted by a child of expo-linear-gradient / expo-image on web. Already noted in iteration_1. Non-blocking. Reference: console during dashboard/analytics render."}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_2.json", "/app/backend/tests/test_habitforge_api.py"],
+  "action_items": [
+    "(Optional polish) Differentiate current-habit pill color in habits.tsx:115-121 (e.g., complete=brand, in-progress=amber, on-hold=tertiary).",
+    "(Optional polish) In analytics DonutChart legend, hide entries whose value is 0 so the legend matches the rendered segments.",
+    "(Optional) The Stats screen file is hidden from the tab via href:null but still ships in the bundle — consider deleting /app/frontend/app/(tabs)/stats.tsx to reduce bundle size, OR keep if you plan to re-link it later (current behavior is fine).",
+    "(Pre-existing) Investigate/suppress deprecated pointerEvents warning."
+  ],
+  "critical_code_review_comments": [
+    "analytics.tsx CHART_W = SCREEN_W - spacing.lg*2 - spacing.lg*2 hardcodes screen width at module init (Dimensions.get on import). Will not adapt to orientation changes; fine for portrait-only mobile but worth a useWindowDimensions() hook if rotation is later supported.",
+    "habits.tsx assigns library 'status' purely by category mapping (libraryStatus), which is purely visual — fine for the design but the 'Active'/'In progress' labels do not reflect any real user data for those library items.",
+    "Both new screens correctly use SafeAreaView, expo-router useFocusEffect for refresh, and all interactive elements have testIDs.",
+    "Reset path is sound: api.resetHabit (DELETE) wrapped in catch → storage.clearUser → router.replace('/').",
+    "stickyHeaderIndices={[0]} on habits ScrollView works on RN-web; sticky behaviour verified visually."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (not re-tested, iteration_1 baseline)", "frontend": "100%"},
+  "seed_data_creation": "Created one TEST habit plan (user_id=testuser1782448561, name=Alex, habit='Read more books') via API; submitted day-1 progress with all 3 tasks completed to validate Analytics history. Record was cleaned up at the end of the test via the in-app reset-button (DELETE /api/habit/{user_id}).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Tip for skipping onboarding: POST /api/habit/generate-plan with answers={name, habit, why, level, time, obstacle} returns user_id; then in the browser run localStorage.setItem('habitforge.user_id', '<id>') and reload — app routes straight to /dashboard. Progress endpoint is POST /api/habit/progress (NOT /api/habit/{id}/progress) with body {user_id, day, completed_indices, submitted}. After seeding progress with submitted:true, Analytics check-in history populates. ScrollView inside SafeAreaView on RN-web requires page.mouse.wheel for scrolling (window.scrollTo does not work). All required testIDs from the request are present and resolve correctly.",
+  "rca_of_issue": "N/A — no blocking issues found. Two minor cosmetic suggestions only."
+}
