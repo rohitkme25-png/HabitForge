@@ -1,0 +1,38 @@
+{
+  "summary": "Post-config-change regression sanity check. Backend is FULLY HEALTHY: GET /api/ returns {app:'HabitForge', status:'ok'}, CORS headers present (Access-Control-Allow-Origin: *), and all 9 pytest cases in test_habitforge_api.py pass (root, plan generation/structure, AI fallback flag, GET (no _id leak), 404 paths, progress update+persistence, checkin (LLM message+tip), delete+verify 404). HOWEVER the supervisor `--tunnel` flag fix introduced a CRITICAL frontend regression: the Expo service is stuck in STARTING and crash-looping because `@expo/ngrok@^4.1.0` is required for tunnel mode but is not installed, and `npx expo` is in non-interactive mode so it cannot prompt-install it. The public preview URL https://design-preview-258.preview.emergentagent.com returns 502 Bad Gateway. Backend regression: NONE. Frontend regression: BLOCKING.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Expo web preview boot",
+        "issue": "Service 'expo' in supervisor stuck in STARTING state, crash-looping. /var/log/supervisor/expo.err.log shows: 'The package @expo/ngrok@^4.1.0 is required to use tunnels, would you like to install it globally? error Command failed with exit code 1. CommandError: Input is required, but npx expo is in non-interactive mode.' Public URL returns 502 Bad Gateway from Cloudflare.",
+        "affected_testIDs": ["entire app — onboarding screen cannot render"]
+      }
+    ],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_habitforge_api.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "URGENT: Fix the supervisor `--tunnel` regression. Options: (a) Install @expo/ngrok globally: `yarn global add @expo/ngrok@^4.1.0` (or `npm i -g @expo/ngrok@^4.1.0`) before expo starts — e.g., add it to the entrypoint or as a precondition in the supervisor command after the deps-ready marker; (b) REMOVE the `--tunnel` flag and keep the previous `yarn expo start --port 3000` — the Kubernetes ingress already proxies the public URL to localhost:3000, so a tunnel is not actually needed for the preview to be reachable. Option (b) is the lowest-risk fix that restores the frontend immediately.",
+    "After applying the fix, restart expo (`sudo supervisorctl restart expo`), wait ~30s, and re-verify the preview URL renders the onboarding screen."
+  ],
+  "critical_code_review_comments": [
+    "CORS middleware uses allow_credentials=True together with allow_origins=['*']. Per the CORS spec this combination is invalid for browsers (credentialed requests reject wildcard origin); Starlette currently echoes the request origin in that case so it works in practice, but it's still a subtle foot-gun for production. Safer: set CORS_ORIGINS to an explicit list of preview/prod domains, or set allow_credentials=False if wildcard is intentional.",
+    "server.py uses deprecated FastAPI lifecycle hook @app.on_event('shutdown'). Migrate to a lifespan context manager (lifespan=...) — emits DeprecationWarning on newer FastAPI."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "0% (502 — service down)"},
+  "seed_data_creation": "None. Test fixtures create+delete a TEST_Alex habit each run; cleanup is in fixture teardown.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend stack is green and unchanged. Only re-verify the frontend boot once the --tunnel/ngrok issue is resolved. Re-run pytest /app/backend/tests/test_habitforge_api.py as a quick regression — takes ~70s and exercises both Anthropic LLM endpoints (plan + checkin) with graceful fallback assertions.",
+  "rca_of_issue": "Deployment-readiness change appended `--tunnel` to the expo supervisor command in /etc/supervisor/conf.d/supervisord.conf. Expo tunnel mode requires the @expo/ngrok npm package; on first start Expo tries to prompt the user to install it. Because supervisor runs the command non-interactively, the prompt fails immediately with exit code 1, supervisor restarts the program, the same prompt fails again — infinite crash loop. Net effect: Metro never binds to port 3000, Kubernetes ingress upstream is unreachable, Cloudflare returns 502. Reproduction: `sudo supervisorctl status expo` → STARTING; `tail /var/log/supervisor/expo.err.log` → ngrok prompt error. Mitigation: either pre-install @expo/ngrok globally OR drop the `--tunnel` flag (preview URL works via ingress to localhost:3000 without a tunnel)."
+}
