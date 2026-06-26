@@ -14,7 +14,15 @@ An AI-powered habit-coaching mobile app (React Native Expo). Users answer a brie
 3. `/generating` — AI plan loading screen
 4. `/(tabs)/dashboard` — Hero identity card, stats grid, 7-day skyline, key principle, roadmap, continue CTA
 5. `/(tabs)/today` — Day theme, ring progress, task cards with check-off, AI coach feedback after submit
-6. `/(tabs)/stats` — Big completion ring, stats grid, habit details, achievement badges, reset
+6. `/(tabs)/habits` — **NEW**: Habits library with sticky header, search, horizontal filter chips (All/Active/In progress/Complete/On hold), pinned current-habit card, 7-item curated library with images and status pills.
+7. `/(tabs)/analytics` — **NEW**: Rich analytics powered by `react-native-svg`:
+   - Overview ring + 4 KPI cards (longest streak, current streak, perfect days, tasks done)
+   - Bar chart (7-day daily completion with emerald gradient)
+   - Donut chart with legend (task type breakdown: action/reflection/prep)
+   - Line chart with area gradient (cumulative tasks momentum)
+   - Searchable check-in history list with mini-rings, scores, and timestamps
+   - Reset journey button
+8. `/(tabs)/stats` — kept in code (`href:null` in tab nav) for legacy access; functionality migrated into Analytics
 
 ## Backend Endpoints (all `/api/*`)
 - `GET /` — health
