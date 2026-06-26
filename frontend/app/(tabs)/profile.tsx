@@ -29,6 +29,7 @@ export default function Profile() {
   const [data, setData] = useState<HabitRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [showAbout, setShowAbout] = useState(false);
 
   const load = useCallback(async () => {
     const uid = await storage.getUserId();
@@ -189,7 +190,8 @@ export default function Profile() {
             <SettingRow
               icon="information-circle-outline"
               label="About HabitForge"
-              hint="AI-powered 7-day habit coach"
+              hint={showAbout ? "AI-powered 7-day habit coach by Claude Sonnet 4.6. Built with Expo + React Native. Made with care." : "AI-powered 7-day habit coach"}
+              onPress={() => setShowAbout((s) => !s)}
               testID="setting-about"
             />
             <SettingRow

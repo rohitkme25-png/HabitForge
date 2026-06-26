@@ -22,7 +22,8 @@ An AI-powered habit-coaching mobile app (React Native Expo). Users answer a brie
    - Line chart with area gradient (cumulative tasks momentum)
    - Searchable check-in history list with mini-rings, scores, and timestamps
    - Reset journey button
-8. `/(tabs)/stats` — kept in code (`href:null` in tab nav) for legacy access; functionality migrated into Analytics
+8. `/(tabs)/profile` — **NEW**: Avatar circle (emerald gradient) with first-letter initial, name + identity headline, mini stats strip (STREAK/TASKS/EMOJI). Quiz Responses section: searchable list of 6 `qstn-001..006` rows, each row shows "ANSWERED" pill + qstn id + answer + question label. Settings section: Re-take quiz, About (expand-on-tap), Reset journey (red, danger).
+9. `/(tabs)/stats` — kept in code (`href:null` in tab nav) for legacy access; functionality migrated into Analytics
 
 ## Backend Endpoints (all `/api/*`)
 - `GET /` — health
